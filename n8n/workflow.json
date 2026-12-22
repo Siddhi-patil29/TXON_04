@@ -296,7 +296,19 @@
       "name": "Webhook Response",
       "type": "n8n-nodes-base.respondToWebhook",
       "typeVersion": 1.1,
-      "position": [2800, 260]
+      "position": [1560, 180]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={\n  \"request_id\": \"{{ $json.request_id }}\",\n  \"workflow_route\": \"{{ $json.workflow_route }}\",\n  \"ai_priority\": \"{{ $json.ai_priority }}\",\n  \"ai_category\": \"{{ $json.ai_category }}\",\n  \"ai_summary\": \"{{ $json.ai_summary }}\",\n  \"approval_status\": \"{{ $json.approval_status }}\",\n  \"execution_status\": \"{{ $json.execution_status }}\"\n}",
+        "options": {}
+      },
+      "id": "node-manual-webhook-response",
+      "name": "Manual Webhook Response",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [1680, 460]
     },
     {
       "parameters": {},
@@ -337,12 +349,7 @@
       "main": [[{ "node": "Route Switch (Urgent / Standard / Manual)", "type": "main", "index": 0 }]]
     },
     "Flag Validation Failure": {
-      "main": [
-        [
-          { "node": "Google Sheets Integration", "type": "main", "index": 0 },
-          { "node": "Webhook Response", "type": "main", "index": 0 }
-        ]
-      ]
+      "main": [[{ "node": "Manual Webhook Response", "type": "main", "index": 0 }]]
     },
     "Route Switch (Urgent / Standard / Manual)": {
       "main": [
@@ -352,28 +359,19 @@
       ]
     },
     "Urgent Workflow Branch": {
-      "main": [
-        [
-          { "node": "Webhook Response", "type": "main", "index": 0 },
-          { "node": "Human Approval Gate (Send & Wait)", "type": "main", "index": 0 }
-        ]
-      ]
+      "main": [[{ "node": "Webhook Response", "type": "main", "index": 0 }]]
     },
     "Standard Workflow Branch": {
-      "main": [
-        [
-          { "node": "Webhook Response", "type": "main", "index": 0 },
-          { "node": "Human Approval Gate (Send & Wait)", "type": "main", "index": 0 }
-        ]
-      ]
+      "main": [[{ "node": "Webhook Response", "type": "main", "index": 0 }]]
+    },
+    "Webhook Response": {
+      "main": [[{ "node": "Human Approval Gate (Send & Wait)", "type": "main", "index": 0 }]]
     },
     "Manual Review Branch": {
-      "main": [
-        [
-          { "node": "Google Sheets Integration", "type": "main", "index": 0 },
-          { "node": "Webhook Response", "type": "main", "index": 0 }
-        ]
-      ]
+      "main": [[{ "node": "Manual Webhook Response", "type": "main", "index": 0 }]]
+    },
+    "Manual Webhook Response": {
+      "main": [[{ "node": "Google Sheets Integration", "type": "main", "index": 0 }]]
     },
     "Human Approval Gate (Send & Wait)": {
       "main": [[{ "node": "Approved?", "type": "main", "index": 0 }]]
