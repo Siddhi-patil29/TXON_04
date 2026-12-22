@@ -31,8 +31,20 @@ CUSTOM_CSS = """
         background-color: #0F172A;
         color: #F8FAFC;
     }
-    section[data-testid="stSidebar"] * {
+    section[data-testid="stSidebar"] h1,
+    section[data-testid="stSidebar"] h2,
+    section[data-testid="stSidebar"] h3,
+    section[data-testid="stSidebar"] p,
+    section[data-testid="stSidebar"] span,
+    section[data-testid="stSidebar"] label {
         color: #E2E8F0;
+    }
+    section[data-testid="stSidebar"] [data-testid="stAlert"] * {
+        color: #0F172A !important;
+    }
+    section[data-testid="stSidebar"] [data-baseweb="select"] *,
+    section[data-testid="stSidebar"] button * {
+        color: #0F172A !important;
     }
     section[data-testid="stSidebar"] .stSelectbox label,
     section[data-testid="stSidebar"] .stRadio label {
@@ -85,10 +97,13 @@ CUSTOM_CSS = """
     }
     .fp-stat-label {
         color: #475569;
-        font-size: 0.8rem;
+        font-size: 0.72rem;
         font-weight: 600;
+        line-height: 1.25;
         text-transform: uppercase;
-        letter-spacing: 0.03em;
+        letter-spacing: 0.02em;
+        word-break: normal;
+        overflow-wrap: normal;
     }
     .fp-stat-val {
         color: #0F172A;
