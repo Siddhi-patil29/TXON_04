@@ -2,6 +2,8 @@
 
 > **"One Request. Intelligent Decisions. Automated Actions."**
 
+**Live Dashboard:** https://txon04-afqyebphpg7ym9h7d3pard.streamlit.app/
+
 FlowPilot AI is an end-to-end, multi-step AI-powered business workflow automation system built for **TXON Internship Week 04**. It combines a **Streamlit** business dashboard, **Google Gemini** structured JSON classification, **n8n** conditional workflow orchestration, **human-in-the-loop approval controls**, and external integrations across **Gmail**, **Google Sheets**, and **Google Calendar**.
 
 ---
@@ -243,6 +245,7 @@ Executed using `pytest` after final implementation:
 ## 14. Deployment Guide (Streamlit Community Cloud & n8n Cloud)
 
 ### Frontend: Streamlit Community Cloud
+- **Live Deployed App:** https://txon04-afqyebphpg7ym9h7d3pard.streamlit.app/
 1. Push this repository to GitHub (`.env` and `logs/` are excluded by `.gitignore`).
 2. Sign in to [Streamlit Community Cloud](https://share.streamlit.io/) and create a new app pointing to `app.py`.
 3. Under **App Settings → Secrets**, add production secrets in TOML format:
