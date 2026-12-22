@@ -84,7 +84,7 @@ flowchart TD
 ## 6. AI Classification Process
 
 1. Incoming request text is validated by `WorkflowRequestInput` (Pydantic) and screened by `inspect_request_safety_and_clarity`.
-2. `AIClassifier` sends the structured system prompt and request context to Google Gemini (`gemini-2.5-flash` by default) requesting `application/json`.
+2. `AIClassifier` sends the structured system prompt and request context to Google Gemini (`gemini-3.5-flash-lite` by default) requesting `application/json`.
 3. `parse_ai_json_response` validates the JSON against `AIClassificationResult`:
    - `request_category`: `Customer Support` | `Technical Issue` | `Meeting Request` | `Business Operations` | `General Enquiry`
    - `priority`: `HIGH` | `MEDIUM` | `LOW`

@@ -66,7 +66,7 @@ class Settings:
 
     # Google Gemini AI
     gemini_api_key: str = ""
-    gemini_model: str = "gemini-2.5-flash"
+    gemini_model: str = "gemini-3.5-flash-lite"
 
     # n8n Webhook
     n8n_webhook_url: str = ""
@@ -139,7 +139,7 @@ def load_settings(mock_override: Optional[bool] = None) -> Settings:
         mock_mode=mock_mode,
         log_level=_get_secret("LOG_LEVEL", "INFO").upper(),
         gemini_api_key=_get_secret("GEMINI_API_KEY", ""),
-        gemini_model=_get_secret("GEMINI_MODEL", "gemini-2.5-flash"),
+        gemini_model=_get_secret("GEMINI_MODEL", "gemini-3.5-flash-lite"),
         n8n_webhook_url=_get_secret("N8N_WEBHOOK_URL", ""),
         n8n_webhook_secret=_get_secret("N8N_WEBHOOK_SECRET", ""),
         webhook_timeout_seconds=_parse_int(_get_secret("WEBHOOK_TIMEOUT_SECONDS", "15"), 15),

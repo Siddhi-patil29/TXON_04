@@ -54,7 +54,7 @@ If you prefer building the workflow manually in n8n:
 
 3. **AI Classification (`HTTP Request`)**
    - Method: `POST`
-   - URL: `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key={{ $env.GEMINI_API_KEY }}`
+   - URL: `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key={{ $env.GEMINI_API_KEY }}`
    - Enable `Continue On Fail` so network/API timeouts route safely to fallback.
 
 4. **JSON Parsing & Fallback (`Code`)**
