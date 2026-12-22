@@ -137,6 +137,8 @@ class WorkflowManager:
                 "ai_category": classification.request_category,
                 "ai_summary": classification.summary,
                 "requires_human_approval": routing.requires_human_approval,
+                "recipient_urgent": self.settings.gmail_recipient_urgent,
+                "recipient_standard": self.settings.gmail_recipient_standard,
             },
         )
         record.webhook_result = webhook_res
