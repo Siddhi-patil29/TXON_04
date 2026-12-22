@@ -1,0 +1,74 @@
+[
+  {
+    "label": "HIGH - Payment Gateway Outage",
+    "expected_route": "URGENT",
+    "expected_priority": "HIGH",
+    "name": "Aarav Sharma",
+    "email": "aarav.sharma@example.com",
+    "department": "Customer Support",
+    "category": "Technical Issue",
+    "subject": "Payment gateway down for live checkout",
+    "description": "The payment gateway is down and customers cannot make payments. Multiple checkout failures reported in the last 10 minutes.",
+    "priority_preference": "HIGH"
+  },
+  {
+    "label": "MEDIUM - Technical Review Meeting (No Date)",
+    "expected_route": "STANDARD",
+    "expected_priority": "MEDIUM",
+    "name": "Priya Nair",
+    "email": "priya.nair@example.com",
+    "department": "Engineering",
+    "category": "Meeting Request",
+    "subject": "Technical review meeting",
+    "description": "Please arrange a technical review meeting with the platform team and architecture lead to review Q2 API migration.",
+    "priority_preference": "MEDIUM"
+  },
+  {
+    "label": "MEDIUM - Scheduled Client Onboarding Meeting",
+    "expected_route": "STANDARD",
+    "expected_priority": "MEDIUM",
+    "name": "Rohan Kulkarni",
+    "email": "rohan.kulkarni@example.com",
+    "department": "Business Operations",
+    "category": "Meeting Request",
+    "subject": "Client onboarding kickoff sync",
+    "description": "Please schedule a meeting titled Enterprise Onboarding Kickoff on 2026-12-28 at 14:30 UTC with participants ops@example.com and client-lead@example.com.",
+    "priority_preference": "MEDIUM"
+  },
+  {
+    "label": "LOW - General Business Services Enquiry",
+    "expected_route": "STANDARD",
+    "expected_priority": "LOW",
+    "name": "Neha Verma",
+    "email": "neha.verma@example.com",
+    "department": "Sales",
+    "category": "General Enquiry",
+    "subject": "Information about business services",
+    "description": "I would like information about our business services, SLA tiers, and standard onboarding timelines.",
+    "priority_preference": "LOW"
+  },
+  {
+    "label": "HIGH - Critical Security Incident",
+    "expected_route": "URGENT",
+    "expected_priority": "HIGH",
+    "name": "Vikram Patel",
+    "email": "vikram.patel@example.com",
+    "department": "Security",
+    "category": "Technical Issue",
+    "subject": "Critical security incident detected",
+    "description": "A critical security incident has been reported involving unauthorized API token usage on the staging gateway. Immediate escalation needed.",
+    "priority_preference": "HIGH"
+  },
+  {
+    "label": "LOW - Weekly Administrative Report",
+    "expected_route": "STANDARD",
+    "expected_priority": "LOW",
+    "name": "Ananya Iyer",
+    "email": "ananya.iyer@example.com",
+    "department": "Operations",
+    "category": "Business Operations",
+    "subject": "Weekly administrative report update",
+    "description": "Please update the weekly administrative report with the latest office supply and vendor reconciliation notes.",
+    "priority_preference": "LOW"
+  }
+]

@@ -1,0 +1,41 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+venv/
+.venv/
+env/
+ENV/
+
+# Environment & Secrets
+.env
+.env.local
+.env.production
+*.pem
+*.key
+credentials.json
+token.json
+service_account*.json
+
+# Streamlit
+.streamlit/secrets.toml
+
+# Logs & Runtime Data
+logs/*.log
+logs/*.jsonl
+data/runtime_history.json
+data/mock_sheets.csv
+data/mock_sheets.json
+
+# Testing & Coverage
+.pytest_cache/
+.coverage
+htmlcov/
+
+# OS / IDE
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

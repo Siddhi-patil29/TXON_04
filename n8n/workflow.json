@@ -1,0 +1,396 @@
+{
+  "name": "FlowPilot AI - Multi-Step Business Workflow Agent",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "flowpilot-request",
+        "authentication": "headerAuth",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "node-webhook-trigger",
+      "name": "Webhook Trigger",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [120, 340],
+      "webhookId": "flowpilot-request-webhook"
+    },
+    {
+      "parameters": {
+        "jsCode": "const body = $input.first().json.body || $input.first().json;\nconst required = ['request_id', 'name', 'email', 'department', 'category', 'subject', 'description'];\nconst missing = required.filter((field) => !body[field] || String(body[field]).trim() === '');\n\nconst suspicious = /(ignore\\s+(all\\s+)?previous\\s+instructions|bypass\\s+(human\\s+)?approval|drop\\s+table|rm\\s+-rf)/i.test(\n  `${body.subject || ''} ${body.description || ''}`\n);\n\nreturn [{\n  json: {\n    ...body,\n    validation_ok: missing.length === 0 && !suspicious,\n    validation_error: missing.length > 0 ? `Missing required fields: ${missing.join(', ')}` : (suspicious ? 'Security-sensitive content detected.' : ''),\n    submission_date: body.submitted_at || new Date().toISOString()\n  }\n}];"
+      },
+      "id": "node-input-validation",
+      "name": "Input Validation",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [340, 340]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "boolean": [
+            {
+              "value1": "={{ $json.validation_ok }}",
+              "value2": true
+            }
+          ]
+        }
+      },
+      "id": "node-valid-check",
+      "name": "Is Input Valid?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [540, 340]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key={{ $env.GEMINI_API_KEY }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"system_instruction\": {\n    \"parts\": [{\n      \"text\": \"You are FlowPilot AI, an intelligent business workflow decision-making assistant. Analyse incoming business requests, classify intent into Customer Support | Technical Issue | Meeting Request | Business Operations | General Enquiry, determine urgency HIGH | MEDIUM | LOW, and select workflow_route URGENT | STANDARD | MANUAL_REVIEW. Return valid structured JSON only.\"\n    }]\n  },\n  \"contents\": [{\n    \"parts\": [{\n      \"text\": \"Request ID: {{ $json.request_id }}\\nRequester: {{ $json.name }} ({{ $json.email }})\\nDepartment: {{ $json.department }}\\nCategory: {{ $json.category }}\\nSubject: {{ $json.subject }}\\nDescription: {{ $json.description }}\"\n    }]\n  }],\n  \"generationConfig\": {\n    \"responseMimeType\": \"application/json\",\n    \"temperature\": 0.1\n  }\n}",
+        "options": {
+          "timeout": 15000
+        }
+      },
+      "id": "node-gemini-classify",
+      "name": "AI Classification (Gemini HTTP)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [760, 240],
+      "continueOnFail": true
+    },
+    {
+      "parameters": {
+        "jsCode": "const original = $('Input Validation').first().json;\nconst aiRaw = $input.first().json;\n\ntry {\n  const text = aiRaw?.candidates?.[0]?.content?.parts?.[0]?.text;\n  if (!text) throw new Error('Empty Gemini response');\n  const parsed = JSON.parse(text.replace(/^```json\\s*|```$/g, '').trim());\n  const priority = ['HIGH', 'MEDIUM', 'LOW'].includes(parsed.priority) ? parsed.priority : 'MEDIUM';\n  const route = priority === 'HIGH' ? 'URGENT' : (['URGENT', 'STANDARD', 'MANUAL_REVIEW'].includes(parsed.workflow_route) ? parsed.workflow_route : 'STANDARD');\n  return [{\n    json: {\n      ...original,\n      ai_category: parsed.request_category || original.category,\n      ai_priority: priority,\n      ai_summary: parsed.summary || original.subject,\n      ai_reasoning: parsed.reasoning || '',\n      workflow_route: route,\n      recommended_action: parsed.recommended_action || 'Review and notify team',\n      requires_human_approval: true,\n      ai_error: ''\n    }\n  }];\n} catch (err) {\n  return [{\n    json: {\n      ...original,\n      ai_category: original.category,\n      ai_priority: 'MEDIUM',\n      ai_summary: `Manual review required for ${original.subject}`,\n      ai_reasoning: `AI JSON parsing failed: ${err.message}`,\n      workflow_route: 'MANUAL_REVIEW',\n      recommended_action: 'Route to manual operations review',\n      requires_human_approval: true,\n      ai_error: err.message\n    }\n  }];\n}"
+      },
+      "id": "node-json-parse",
+      "name": "JSON Parsing & Fallback",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [980, 240]
+    },
+    {
+      "parameters": {
+        "jsCode": "const original = $('Input Validation').first().json;\nreturn [{\n  json: {\n    ...original,\n    ai_category: original.category || 'General Enquiry',\n    ai_priority: 'MEDIUM',\n    ai_summary: 'Input validation flagged request for manual review.',\n    workflow_route: 'MANUAL_REVIEW',\n    requires_human_approval: true,\n    approval_status: 'Manual Review Required',\n    email_status: 'Blocked (Manual Review)',\n    execution_status: 'Manual Review',\n    ai_error: original.validation_error || 'Validation failed'\n  }\n}];"
+      },
+      "id": "node-invalid-manual",
+      "name": "Flag Validation Failure",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [760, 480]
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "string": [
+                  {
+                    "value1": "={{ $json.workflow_route }}",
+                    "value2": "URGENT"
+                  }
+                ]
+              },
+              "outputKey": "URGENT"
+            },
+            {
+              "conditions": {
+                "string": [
+                  {
+                    "value1": "={{ $json.workflow_route }}",
+                    "value2": "STANDARD"
+                  }
+                ]
+              },
+              "outputKey": "STANDARD"
+            }
+          ]
+        },
+        "fallbackOutput": "extra"
+      },
+      "id": "node-route-switch",
+      "name": "Route Switch (Urgent / Standard / Manual)",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3,
+      "position": [1200, 240]
+    },
+    {
+      "parameters": {
+        "jsCode": "const d = $input.first().json;\nreturn [{\n  json: {\n    ...d,\n    email_recipient: $env.GMAIL_RECIPIENT_URGENT || 'ops-urgent@example.com',\n    email_subject: `URGENT BUSINESS REQUEST – Immediate Attention Required [${String(d.request_id).slice(0, 8)}]`,\n    email_body: `Request ID: ${d.request_id}\\nCategory: ${d.ai_category}\\nPriority: ${d.ai_priority}\\nSubject: ${d.subject}\\nSummary: ${d.ai_summary}\\nAction: ${d.recommended_action}`,\n    approval_status: 'Pending Human Approval',\n    email_status: 'Drafted (Awaiting Approval)',\n    execution_status: 'Awaiting Approval'\n  }\n}];"
+      },
+      "id": "node-urgent-branch",
+      "name": "Urgent Workflow Branch",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [1440, 100]
+    },
+    {
+      "parameters": {
+        "jsCode": "const d = $input.first().json;\nreturn [{\n  json: {\n    ...d,\n    email_recipient: $env.GMAIL_RECIPIENT_STANDARD || 'ops-standard@example.com',\n    email_subject: `New Business Request – Workflow Notification [${String(d.request_id).slice(0, 8)}]`,\n    email_body: `Request ID: ${d.request_id}\\nCategory: ${d.ai_category}\\nPriority: ${d.ai_priority}\\nSubject: ${d.subject}\\nSummary: ${d.ai_summary}`,\n    approval_status: 'Pending Human Approval',\n    email_status: 'Drafted (Awaiting Approval)',\n    execution_status: 'Awaiting Approval'\n  }\n}];"
+      },
+      "id": "node-standard-branch",
+      "name": "Standard Workflow Branch",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [1440, 260]
+    },
+    {
+      "parameters": {
+        "jsCode": "const d = $input.first().json;\nreturn [{\n  json: {\n    ...d,\n    approval_status: 'Manual Review Required',\n    email_status: 'Blocked (Manual Review)',\n    execution_status: 'Manual Review'\n  }\n}];"
+      },
+      "id": "node-manual-branch",
+      "name": "Manual Review Branch",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [1440, 440]
+    },
+    {
+      "parameters": {
+        "operation": "sendAndWait",
+        "sendTo": "={{ $json.email_recipient }}",
+        "subject": "=[APPROVAL REQUIRED] {{ $json.email_subject }}",
+        "message": "=A new {{ $json.workflow_route }} workflow request requires your approval before dispatching external notifications.\n\n{{ $json.email_body }}",
+        "approvalOptions": {
+          "values": {
+            "approvalType": "double"
+          }
+        }
+      },
+      "id": "node-human-approval",
+      "name": "Human Approval Gate (Send & Wait)",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [1680, 180],
+      "continueOnFail": true
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "boolean": [
+            {
+              "value1": "={{ $json.data?.approved === true }}",
+              "value2": true
+            }
+          ]
+        }
+      },
+      "id": "node-is-approved",
+      "name": "Approved?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [1900, 180]
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $json.email_recipient }}",
+        "subject": "={{ $json.email_subject }}",
+        "emailType": "text",
+        "message": "={{ $json.email_body }}"
+      },
+      "id": "node-gmail-send",
+      "name": "Gmail Integration",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [2140, 100],
+      "continueOnFail": true
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "string": [
+            {
+              "value1": "={{ $json.ai_category }}",
+              "value2": "Meeting Request"
+            }
+          ]
+        }
+      },
+      "id": "node-check-meeting",
+      "name": "Is Meeting Request?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [2140, 280]
+    },
+    {
+      "parameters": {
+        "calendar": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $env.GOOGLE_CALENDAR_ID || 'primary' }}"
+        },
+        "start": "={{ $json.requested_start_iso }}",
+        "end": "={{ $json.requested_end_iso }}",
+        "additionalFields": {
+          "summary": "={{ $json.subject }}",
+          "description": "={{ $json.ai_summary }}"
+        }
+      },
+      "id": "node-calendar-create",
+      "name": "Google Calendar Integration",
+      "type": "n8n-nodes-base.googleCalendar",
+      "typeVersion": 1.2,
+      "position": [2360, 280],
+      "continueOnFail": true
+    },
+    {
+      "parameters": {
+        "operation": "appendOrUpdate",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $env.GOOGLE_SHEETS_SPREADSHEET_ID }}"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "FlowPilot_AI_Workflow_Logs"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Request_ID": "={{ $json.request_id }}",
+            "Submission_Date": "={{ $json.submission_date }}",
+            "User_Name": "={{ $json.name }}",
+            "Email": "={{ $json.email }}",
+            "Department": "={{ $json.department }}",
+            "Request_Category": "={{ $json.ai_category }}",
+            "Subject": "={{ $json.subject }}",
+            "Description": "={{ $json.description }}",
+            "AI_Summary": "={{ $json.ai_summary }}",
+            "AI_Priority": "={{ $json.ai_priority }}",
+            "Workflow_Route": "={{ $json.workflow_route }}",
+            "Approval_Status": "={{ $json.approval_status }}",
+            "Email_Status": "={{ $json.email_status }}",
+            "Execution_Status": "={{ $json.execution_status }}",
+            "Error_Details": "={{ $json.ai_error || '' }}"
+          },
+          "matchingColumns": ["Request_ID"]
+        }
+      },
+      "id": "node-sheets-log",
+      "name": "Google Sheets Integration",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [2580, 260],
+      "continueOnFail": true
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={\n  \"request_id\": \"{{ $json.request_id }}\",\n  \"workflow_route\": \"{{ $json.workflow_route }}\",\n  \"ai_priority\": \"{{ $json.ai_priority }}\",\n  \"ai_category\": \"{{ $json.ai_category }}\",\n  \"ai_summary\": \"{{ $json.ai_summary }}\",\n  \"approval_status\": \"{{ $json.approval_status }}\",\n  \"execution_status\": \"{{ $json.execution_status }}\"\n}",
+        "options": {}
+      },
+      "id": "node-webhook-response",
+      "name": "Webhook Response",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [2800, 260]
+    },
+    {
+      "parameters": {},
+      "id": "node-error-trigger",
+      "name": "Error Trigger",
+      "type": "n8n-nodes-base.errorTrigger",
+      "typeVersion": 1,
+      "position": [120, 620]
+    },
+    {
+      "parameters": {
+        "jsCode": "const err = $input.first().json;\nreturn [{\n  json: {\n    request_id: err?.execution?.id || 'unknown',\n    execution_status: 'Failed',\n    error_details: err?.execution?.error?.message || 'Unhandled n8n workflow error'\n  }\n}];"
+      },
+      "id": "node-error-handler",
+      "name": "Format Error Log",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [360, 620]
+    }
+  ],
+  "connections": {
+    "Webhook Trigger": {
+      "main": [[{ "node": "Input Validation", "type": "main", "index": 0 }]]
+    },
+    "Input Validation": {
+      "main": [[{ "node": "Is Input Valid?", "type": "main", "index": 0 }]]
+    },
+    "Is Input Valid?": {
+      "main": [
+        [{ "node": "AI Classification (Gemini HTTP)", "type": "main", "index": 0 }],
+        [{ "node": "Flag Validation Failure", "type": "main", "index": 0 }]
+      ]
+    },
+    "AI Classification (Gemini HTTP)": {
+      "main": [[{ "node": "JSON Parsing & Fallback", "type": "main", "index": 0 }]]
+    },
+    "JSON Parsing & Fallback": {
+      "main": [[{ "node": "Route Switch (Urgent / Standard / Manual)", "type": "main", "index": 0 }]]
+    },
+    "Flag Validation Failure": {
+      "main": [[{ "node": "Google Sheets Integration", "type": "main", "index": 0 }]]
+    },
+    "Route Switch (Urgent / Standard / Manual)": {
+      "main": [
+        [{ "node": "Urgent Workflow Branch", "type": "main", "index": 0 }],
+        [{ "node": "Standard Workflow Branch", "type": "main", "index": 0 }],
+        [{ "node": "Manual Review Branch", "type": "main", "index": 0 }]
+      ]
+    },
+    "Urgent Workflow Branch": {
+      "main": [[{ "node": "Human Approval Gate (Send & Wait)", "type": "main", "index": 0 }]]
+    },
+    "Standard Workflow Branch": {
+      "main": [[{ "node": "Human Approval Gate (Send & Wait)", "type": "main", "index": 0 }]]
+    },
+    "Manual Review Branch": {
+      "main": [[{ "node": "Google Sheets Integration", "type": "main", "index": 0 }]]
+    },
+    "Human Approval Gate (Send & Wait)": {
+      "main": [[{ "node": "Approved?", "type": "main", "index": 0 }]]
+    },
+    "Approved?": {
+      "main": [
+        [
+          { "node": "Gmail Integration", "type": "main", "index": 0 },
+          { "node": "Is Meeting Request?", "type": "main", "index": 0 }
+        ],
+        [{ "node": "Google Sheets Integration", "type": "main", "index": 0 }]
+      ]
+    },
+    "Gmail Integration": {
+      "main": [[{ "node": "Google Sheets Integration", "type": "main", "index": 0 }]]
+    },
+    "Is Meeting Request?": {
+      "main": [
+        [{ "node": "Google Calendar Integration", "type": "main", "index": 0 }],
+        [{ "node": "Google Sheets Integration", "type": "main", "index": 0 }]
+      ]
+    },
+    "Google Calendar Integration": {
+      "main": [[{ "node": "Google Sheets Integration", "type": "main", "index": 0 }]]
+    },
+    "Google Sheets Integration": {
+      "main": [[{ "node": "Webhook Response", "type": "main", "index": 0 }]]
+    },
+    "Error Trigger": {
+      "main": [[{ "node": "Format Error Log", "type": "main", "index": 0 }]]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "meta": {
+    "templateCredsSetupCompleted": false
+  }
+}
