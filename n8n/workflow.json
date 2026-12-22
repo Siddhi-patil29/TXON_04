@@ -337,7 +337,12 @@
       "main": [[{ "node": "Route Switch (Urgent / Standard / Manual)", "type": "main", "index": 0 }]]
     },
     "Flag Validation Failure": {
-      "main": [[{ "node": "Google Sheets Integration", "type": "main", "index": 0 }]]
+      "main": [
+        [
+          { "node": "Google Sheets Integration", "type": "main", "index": 0 },
+          { "node": "Webhook Response", "type": "main", "index": 0 }
+        ]
+      ]
     },
     "Route Switch (Urgent / Standard / Manual)": {
       "main": [
@@ -347,13 +352,28 @@
       ]
     },
     "Urgent Workflow Branch": {
-      "main": [[{ "node": "Human Approval Gate (Send & Wait)", "type": "main", "index": 0 }]]
+      "main": [
+        [
+          { "node": "Webhook Response", "type": "main", "index": 0 },
+          { "node": "Human Approval Gate (Send & Wait)", "type": "main", "index": 0 }
+        ]
+      ]
     },
     "Standard Workflow Branch": {
-      "main": [[{ "node": "Human Approval Gate (Send & Wait)", "type": "main", "index": 0 }]]
+      "main": [
+        [
+          { "node": "Webhook Response", "type": "main", "index": 0 },
+          { "node": "Human Approval Gate (Send & Wait)", "type": "main", "index": 0 }
+        ]
+      ]
     },
     "Manual Review Branch": {
-      "main": [[{ "node": "Google Sheets Integration", "type": "main", "index": 0 }]]
+      "main": [
+        [
+          { "node": "Google Sheets Integration", "type": "main", "index": 0 },
+          { "node": "Webhook Response", "type": "main", "index": 0 }
+        ]
+      ]
     },
     "Human Approval Gate (Send & Wait)": {
       "main": [[{ "node": "Approved?", "type": "main", "index": 0 }]]
@@ -378,9 +398,6 @@
     },
     "Google Calendar Integration": {
       "main": [[{ "node": "Google Sheets Integration", "type": "main", "index": 0 }]]
-    },
-    "Google Sheets Integration": {
-      "main": [[{ "node": "Webhook Response", "type": "main", "index": 0 }]]
     },
     "Error Trigger": {
       "main": [[{ "node": "Format Error Log", "type": "main", "index": 0 }]]
